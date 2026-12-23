@@ -9,9 +9,6 @@ from .compare import action_delta, within
 from .fixtures import observation_batch
 from .identity import IdentityProbeModel, observation_scalar
 
-DEFAULT_CONFIG = {"env_cfg_type": "arx_x5", "action_type": "joint", "chunk_size": 2}
-
-
 class SharedObservationCanaryModel(IdentityProbeModel):
     """Known-bad control: every environment is served the first observation."""
 
@@ -19,6 +16,9 @@ class SharedObservationCanaryModel(IdentityProbeModel):
         super().update_obs_batch(
             [{**obs_list[0], "env_idx": obs["env_idx"]} for obs in obs_list]
         )
+
+
+DEFAULT_CONFIG = {"env_cfg_type": "arx_x5", "action_type": "joint", "chunk_size": 2}
 
 
 def run_contract_probe(batch_size: int = 10, atol: float = 1e-7) -> dict[str, Any]:
