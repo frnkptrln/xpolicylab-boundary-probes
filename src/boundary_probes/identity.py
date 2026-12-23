@@ -91,10 +91,14 @@ def semantic_fingerprint(obs: Mapping[str, Any]) -> str:
 def observation_scalar(
     obs: Mapping[str, Any], env_idx: int | None = None
 ) -> np.float32:
-    """Return a compact signature whose first six decimals expose env identity."""
+    """Return a compact signature of environment identity and observed content.
+
+    Identity moves the value in steps of 1e-3. Content moves it by less than
+    1e-4, in steps of 1e-7, the default tolerance of the probes.
+    """
 
     digest = semantic_fingerprint(obs)
-    semantic_jitter = (int(digest[:8], 16) % 1000) * 1e-9
+    semantic_jitter = (int(digest[:8], 16) % 1000) * 1e-7
     identity = int(obs.get("env_idx", 0) if env_idx is None else env_idx)
     return np.float32(0.043957 + identity * 0.001 + semantic_jitter)
 

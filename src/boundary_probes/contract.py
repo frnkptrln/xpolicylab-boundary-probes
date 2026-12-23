@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from .compare import action_delta, within
@@ -9,6 +10,15 @@ from .fixtures import observation_batch
 from .identity import IdentityProbeModel, observation_scalar
 
 DEFAULT_CONFIG = {"env_cfg_type": "arx_x5", "action_type": "joint", "chunk_size": 2}
+
+
+class SharedObservationCanaryModel(IdentityProbeModel):
+    """Known-bad control: every environment is served the first observation."""
+
+    def update_obs_batch(self, obs_list: Sequence[Mapping[str, Any]]) -> None:
+        super().update_obs_batch(
+            [{**obs_list[0], "env_idx": obs["env_idx"]} for obs in obs_list]
+        )
 
 
 def run_contract_probe(batch_size: int = 10, atol: float = 1e-7) -> dict[str, Any]:
@@ -39,6 +49,21 @@ def run_contract_probe(batch_size: int = 10, atol: float = 1e-7) -> dict[str, An
         for env_idx, action in zip(reversed_indices, reordered, strict=True)
     ]
 
+    canary_model = SharedObservationCanaryModel(DEFAULT_CONFIG)
+    canary_model.reset()
+    canary_model.update_obs_batch(observations)
+    canary_deltas = [
+        action_delta(single, action)
+        for single, action in zip(
+            singles, canary_model.get_action_batch(indices), strict=True
+        )
+    ]
+    misrouted = [
+        env_idx
+        for env_idx, delta in zip(indices, canary_deltas, strict=True)
+        if delta["max_abs"] is not None and not within(delta, atol)
+    ]
+
     first_joint_values = [float(observation_scalar(obs)) for obs in observations]
     distinct = len(set(first_joint_values)) == len(first_joint_values)
     parity_pass = all(within(delta, atol) for delta in parity_deltas)
@@ -58,6 +83,12 @@ def run_contract_probe(batch_size: int = 10, atol: float = 1e-7) -> dict[str, An
             "status": "pass" if distinct else "fail",
             "distinct_signatures": len(set(first_joint_values)),
             "signature_range": [min(first_joint_values), max(first_joint_values)],
+        },
+        "known_bad_observation_routing": {
+            "status": "pass" if misrouted == indices[1:] else "fail",
+            "expected_env_idx": indices[1:],
+            "detected_env_idx": misrouted,
+            "criterion": "parity rejects every environment served another's observation",
         },
     }
     passed = all(check["status"] == "pass" for check in checks.values())

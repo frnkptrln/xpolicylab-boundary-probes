@@ -34,4 +34,9 @@ def observation(env_idx: int = 0, variant: int = 0) -> dict[str, Any]:
 
 
 def observation_batch(size: int = 10, variant: int = 0) -> list[dict[str, Any]]:
-    return [observation(env_idx=env_idx, variant=variant) for env_idx in range(size)]
+    """Give every environment its own content, so that a mix-up is visible."""
+
+    return [
+        observation(env_idx=env_idx, variant=variant + env_idx)
+        for env_idx in range(size)
+    ]
