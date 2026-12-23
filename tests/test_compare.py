@@ -63,3 +63,5 @@ def test_contract_probe_detects_a_same_size_wrong_axis_canary(monkeypatch):
     report = contract.run_contract_probe()
     assert report["status"] == "fail"
     assert report["checks"]["single_batch_parity"]["status"] == "fail"
+    assert report["checks"]["single_batch_parity"]["max_abs"] is None
+    assert report["checks"]["batch_ordering"]["max_abs"] is None
