@@ -11,6 +11,13 @@ from .identity import IdentityProbeModel, observation_scalar
 DEFAULT_CONFIG = {"env_cfg_type": "arx_x5", "action_type": "joint", "chunk_size": 2}
 
 
+def _largest_delta(deltas: list[dict[str, Any]]) -> float | None:
+    """Largest numeric delta, or None if any pair could not be compared."""
+
+    values = [delta["max_abs"] for delta in deltas]
+    return None if None in values else max(values)
+
+
 def run_contract_probe(batch_size: int = 10, atol: float = 1e-7) -> dict[str, Any]:
     observations = observation_batch(batch_size)
 
@@ -47,12 +54,12 @@ def run_contract_probe(batch_size: int = 10, atol: float = 1e-7) -> dict[str, An
     checks = {
         "single_batch_parity": {
             "status": "pass" if parity_pass else "fail",
-            "max_abs": max(delta["max_abs"] or 0.0 for delta in parity_deltas),
+            "max_abs": _largest_delta(parity_deltas),
         },
         "batch_ordering": {
             "status": "pass" if ordering_pass else "fail",
             "requested_env_idx": reversed_indices,
-            "max_abs": max(delta["max_abs"] or 0.0 for delta in ordering_deltas),
+            "max_abs": _largest_delta(ordering_deltas),
         },
         "nontrivial_identity": {
             "status": "pass" if distinct else "fail",
