@@ -94,7 +94,8 @@ def observation_scalar(
     """Return a compact signature of environment identity and observed content.
 
     Identity moves the value in steps of 1e-3. Content moves it by less than
-    1e-4, in steps of 1e-7, the default tolerance of the probes.
+    1e-4, in steps of 1e-7. One step equals the default tolerance of the probes
+    and is not always detected; two steps always are.
     """
 
     digest = semantic_fingerprint(obs)
