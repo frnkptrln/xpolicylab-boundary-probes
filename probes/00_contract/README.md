@@ -9,10 +9,13 @@ action belongs to which environment.
 
 ## Controls
 
-- ten observations with `env_idx` 0–9;
+- ten observations with `env_idx` 0–9, each with its own instruction, images
+  and state;
 - nonzero signatures so equality is not vacuous;
 - single-versus-batch parity at absolute tolerance `1e-7`;
 - reversed index request to test identity alignment;
+- a known-bad adapter that serves every environment the first observation,
+  which the parity comparison must reject for each of the other nine;
 - duplicate `env_idx` rejection.
 
 Runtime image decoding is intentionally outside this local unit probe. The
